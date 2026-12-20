@@ -650,6 +650,38 @@ function initBuiltin() {
   }
 }
 initBuiltin();
+  const REMOTE_PACKAGES = [
+  "paket_1_gaming_songs.py",
+  "paket_2_rock_pop_songs.py",
+  "paket_3_party_elektro_songs.py",
+  "paket_4_film_serien_songs.py",
+  "paket_5_weihnachten_klassik_songs.py"
+];
+
+Promise.all(REMOTE_PACKAGES.map(fn =>
+  fetch(fn)
+    .then(r => r.ok ? r.text() : null)
+    .then(txt => {
+      if (!txt) return;
+      const songs = parsePythonSongPackage(txt, fn);
+      songs.forEach(s => {
+        if (!categorizedSongs[s.cat]) categorizedSongs[s.cat] = {};
+        const entry = [s.title, s.bpm, s.endMsg, s.theme, s.notes];
+        categorizedSongs[s.cat][s.name] = entry;
+        categorizedSongs["Alle"][s.name] = entry;
+      });
+      if (songs.length) loadedPackages.add(fn);
+    })
+    .catch(() => {})
+)).then(() => {
+  refreshLibraryUI();
+  const total = Object.keys(categorizedSongs["Alle"]).length;
+  if (loadedPackages.size > 0) {
+    document.getElementById("statusLine").textContent =
+      `Online bereit: ${total} Songs aus ${loadedPackages.size} Paketen geladen!`;
+  }
+});
+
 
 const catSelect = document.getElementById("catSelect");
 const songSelect = document.getElementById("songSelect");
