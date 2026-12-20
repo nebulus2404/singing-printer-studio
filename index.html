@@ -1,0 +1,902 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Prusa CORE One – The Singing Printer Studio v3.3</title>
+  <style>
+    :root {
+      --bg-dark: #181a1e;
+      --bg-card: #22252a;
+      --bg-input: #2b3036;
+      --accent: #fa6831;
+      --accent-hover: #ff7b47;
+      --fg-light: #f1f3f5;
+      --fg-muted: #adb5bd;
+      --border: #343a40;
+      --success: #69db7c;
+      --danger: #c92a2a;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg-dark);
+      color: var(--fg-light);
+      line-height: 1.45;
+      padding-bottom: 36px;
+    }
+    header {
+      background: var(--accent);
+      padding: 15px 16px;
+      text-align: center;
+      box-shadow: 0 3px 14px rgba(0,0,0,0.35);
+    }
+    header h1 {
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: #ffffff;
+      letter-spacing: 0.4px;
+    }
+    .container {
+      max-width: 680px;
+      margin: 18px auto;
+      padding: 0 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .dropzone {
+      background: #252930;
+      border: 2px dashed var(--accent);
+      border-radius: 8px;
+      padding: 20px 16px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+    .dropzone:hover, .dropzone.dragover {
+      background: #2f343d;
+      transform: translateY(-1px);
+    }
+    .dropzone h2 {
+      font-size: 1.08rem;
+      font-weight: 700;
+      color: #ffffff;
+      margin-bottom: 4px;
+    }
+    .dropzone p {
+      font-size: 0.85rem;
+      color: var(--fg-muted);
+      margin-bottom: 10px;
+    }
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px 16px;
+    }
+    .card-header {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--accent);
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .row {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .col {
+      flex: 1;
+      min-width: 180px;
+    }
+    label.lbl {
+      display: block;
+      font-size: 0.8rem;
+      color: var(--fg-light);
+      margin-bottom: 4px;
+    }
+    select, input[type="text"] {
+      width: 100%;
+      background: var(--bg-input);
+      border: 1px solid #3d434d;
+      color: #ffffff;
+      padding: 8px 10px;
+      border-radius: 5px;
+      font-size: 0.9rem;
+      outline: none;
+    }
+    select:focus, input[type="text"]:focus {
+      border-color: var(--accent);
+    }
+    .radio-group {
+      display: flex;
+      gap: 20px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+    .check-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+    .check-label input {
+      accent-color: var(--accent);
+      width: 16px;
+      height: 16px;
+    }
+    button {
+      border: none;
+      border-radius: 5px;
+      padding: 8px 14px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+    .btn-dark {
+      background: #343a40;
+      color: #ffffff;
+    }
+    .btn-dark:hover { background: #434a52; }
+    .btn-accent {
+      background: var(--accent);
+      color: #ffffff;
+      font-weight: 700;
+      padding: 9px 16px;
+      font-size: 0.9rem;
+    }
+    .btn-accent:hover { background: var(--accent-hover); }
+    .btn-danger {
+      background: var(--danger);
+      color: #ffffff;
+    }
+    .preview-box {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      background: #181a1e;
+      padding: 10px 12px;
+      border-radius: 6px;
+      border: 1px solid #2f343c;
+      margin-top: 10px;
+    }
+    canvas#spriteCanvas {
+      width: 64px;
+      height: 64px;
+      image-rendering: pixelated;
+      border: 2px solid var(--accent);
+      border-radius: 4px;
+      background: #181a1e;
+      flex-shrink: 0;
+    }
+    .meta-info {
+      font-size: 0.82rem;
+      color: var(--fg-muted);
+    }
+    .meta-info strong {
+      color: #ffffff;
+      display: block;
+      font-size: 0.92rem;
+      margin-bottom: 2px;
+    }
+    .status-line {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--success);
+      padding: 4px 2px;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>PRUSA CORE ONE – SINGING PRINTER STUDIO</h1>
+</header>
+
+<div class="container">
+
+  <!-- Drag & Drop Zone -->
+  <div class="dropzone" id="dropzone">
+    <h2>.MID-DATEI ODER SONG-PAKETE (paket_*.py) HIER HINEINZIEHEN</h2>
+    <p>Erstellt sofort automatisch die fertige .gcode-Datei inkl. 16x16, 160x120 &amp; 313x173 QOI-Cover</p>
+    <div class="row" style="justify-content:center;">
+      <button type="button" class="btn-dark" id="pickMidiBtn">MIDI-Datei auswählen...</button>
+      <button type="button" class="btn-dark" id="pickPkgBtn">paket_1..5.py laden...</button>
+    </div>
+    <input type="file" id="midiInput" accept=".mid,.midi" multiple style="display:none" />
+    <input type="file" id="pkgInput" accept=".py,.txt" multiple style="display:none" />
+  </div>
+
+  <!-- Einstellungen -->
+  <div class="card">
+    <div class="card-header">Einstellungen</div>
+    <div class="radio-group">
+      <label class="check-label">
+        <input type="radio" name="printerModel" value="COREONE" checked />
+        <span>Prusa CORE One (Mitte 125, 110)</span>
+      </label>
+      <label class="check-label">
+        <input type="radio" name="printerModel" value="COREONEL" />
+        <span>Prusa CORE One L (Mitte 150, 150)</span>
+      </label>
+    </div>
+    <label class="check-label">
+      <input type="checkbox" id="polyCheck" checked />
+      <span>Zweistimmigkeit (CoreXY Akkorde)</span>
+    </label>
+  </div>
+
+  <!-- Song-Bibliothek -->
+  <div class="card">
+    <div class="card-header">
+      <span id="libHeader">Song-Bibliothek (5 Basis-Klassiker)</span>
+      <span style="font-size:0.75rem; color:var(--fg-muted);">Tipp: Ziehe alle paket_*.py Dateien gleichzeitig oben rein!</span>
+    </div>
+
+    <div class="row" style="margin-bottom: 10px;">
+      <div class="col">
+        <label class="lbl" for="catSelect">Kategorie:</label>
+        <select id="catSelect"></select>
+      </div>
+      <div class="col">
+        <label class="lbl" for="searchInput">Suche:</label>
+        <input type="text" id="searchInput" placeholder="Songtitel filtern..." />
+      </div>
+    </div>
+
+    <div style="margin-bottom: 10px;">
+      <select id="songSelect"></select>
+    </div>
+
+    <div class="row" style="justify-content: space-between;">
+      <button type="button" class="btn-dark" id="previewBtn">Melodie vorhören</button>
+      <button type="button" class="btn-accent" id="exportBtn">Song als G-Code speichern</button>
+    </div>
+
+    <!-- Live QOI Cover & Song Vorschau -->
+    <div class="preview-box">
+      <canvas id="spriteCanvas" width="16" height="16"></canvas>
+      <div class="meta-info">
+        <strong id="previewTitle">Super Mario (Vollstaendig)</strong>
+        <span id="previewDetails">Theme: mario • 185 BPM • 37 Events • 0.00g Filament</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="status-line" id="statusLine">Bereit!</div>
+
+</div>
+
+<script>
+const SPRITE_LIBRARY = {"mario": ["......RRRRR.....", ".....RRRRRRRRR..", ".....HHHSSHS....", "....HSHSSSHS....", "....HSHHSSSHHH..", "....HHSSSSHHHH..", "......SSSSSSS...", "...WW.RRRRO.RRWW", "..WWWWORRRORRRWW", "..WWWWOOOOOOOO..", "...WW.OOYOOOOY..", ".....OOOOOOOOOO.", "....OOOOOOOOOOOO", "...OOOO......OOO", "..HHHH........HH", ".HHHH..........H"], "tetris": ["......TTTT......", "......TTTT......", "....TTTTTTTT....", "....TTTTTTTT....", "................", "..LLLL....JJJJ..", "..LLLL....JJJJ..", "..LLLLLLLLJJJJ..", "..LLLLLLLLJJJJ..", "................", "ZZZZ....OOOO....", "ZZZZZZZZOOOO....", "....ZZZZOOOO....", "................", "IIIIIIIIIIIIIIII", "IIIIIIIIIIIIIIII"], "starwars": [".....DDDDDD.....", "...DDDDDDDDDD...", "..DDDDDDDDDDDD..", "..DDDDDDDDDDDD..", ".DDDDDDDDDDDDDD.", ".DDDWWDDDDWWDDD.", ".DDDWWDDDDWWDDD.", "DDDDDDDDDDDDDDDD", "DDDDDDWWWWDDDDDD", "DDDDDWWWWWWDDDDD", ".DDDDWWDDWWDDDD.", ".DDDDDDDDDDDDDD.", "..DDDDWWWWDDDD..", "...DDDDDDDDDD...", "....DDDDDDDD....", "................"], "harrypotter": [".......YY.......", "......YYYY......", ".....YYYYYY.....", "....YYYYYYYY....", "...YYYY..YYYY...", "..YYYY....YYYY..", ".YYYYYYYYYYYYYY.", "YYYYYYYYYYYYYYYY", "................", "..GGGG....GGGG..", ".GWWWWG..GWWWWG.", ".GWDDWG..GWDDWG.", ".GWWWWGGGGWWWWG.", "..GGGG....GGGG..", "................", ".......YY......."], "xmas": [".......YY.......", "......YYYY......", ".......GG.......", "......GGGG......", ".....GGRGGG.....", "....GGGGGGGG....", "...GGGGYGGGGG...", "..GGGGGGGGGGGG..", "...GGGGGGGGGG...", "..GGGGGBGGGGGG..", ".GGGGGGGGGGGGGG.", "GGGGRGGGGGGYGGGG", "GGGGGGGGGGGGGGGG", ".......HH.......", ".......HH.......", "......HHHH......"], "zelda": [".......YY.......", "......YYYY......", ".....YYYYYY.....", "....YYYYYYYY....", "...YYYYYYYYYY...", "..YYYYYYYYYYYY..", ".YYYYYYYYYYYYYY.", "YYYYYYYYYYYYYYYY", "...YY......YY...", "..YYYY....YYYY..", ".YYYYYY..YYYYYY.", "YYYYYYYYYYYYYYYY", "................", "....GGGGGGGG....", "...GGGGGGGGGG...", "................"], "pac": [".....YYYYYY.....", "...YYYYYYYYYY...", "..YYYYYYYYYYYY..", ".YYYYYYYYYYYY...", ".YYYYYYYYYY.....", "YYYYYYYY........", "YYYYYY..........", "YYYYYY.....WW...", "YYYYYY.....WW...", "YYYYYYYY........", ".YYYYYYYYYY.....", ".YYYYYYYYYYYY...", "..YYYYYYYYYYYY..", "...YYYYYYYYYY...", ".....YYYYYY.....", "................"], "guitar": ["............WW..", "...........WWWW.", "..........WW..W.", ".........WW.....", "........WW......", ".......WW.......", ".....RRRRR......", "....RRRRRRR.....", "...RRRWWWRRR....", "...RRRWWWRRR....", "..RRRRRRRRRRR...", "..RRRRRRRRRRR...", "...RRRRRRRRR....", "....RRRRRRR.....", "................", "................"], "trophy": ["................", "...YYYYYYYYYY...", "..YYYYYYYYYYYY..", ".YY.YYYYYYYY.YY.", ".YY.YYYYYYYY.YY.", "..YY.YYYYYY.YY..", "...YYYYYYYYYY...", ".....YYYYYY.....", "......YYYY......", "......YYYY......", ".....YYYYYY.....", "....YYYYYYYY....", "...HHHHHHHHHH...", "..HHHHHHHHHHHH..", "................", "................"], "note_orange": [".......OOOOOO...", ".......OOOOOOO..", ".......OO...OO..", ".......OO...OO..", ".......OO...OO..", ".......OO.......", ".......OO.......", ".......OO.......", "....OOOOO.......", "..OOOOOOO.......", ".OOOOOOOO.......", ".OOOOOOOO.......", "..OOOOOOO.......", "....OOOOO.......", "................", "................"], "note_cyan": ["....CCCCCCCCCC..", "....CCCCCCCCCC..", "....CC......CC..", "....CC......CC..", "....CCCCCCCCCC..", "....CC......CC..", "....CC......CC..", "....CC......CC..", "..CCCC....CCCC..", ".CCCCC...CCCCC..", ".CCCCC...CCCCC..", "..CCCC....CCCC..", "................", "................", "................", "................"], "equalizer": ["..............YY", "..........RR..YY", "......GG..RR..YY", "..BB..GG..RR..YY", "..BB..GG..RR..YY", "..BB..GG..RR..YY", "..BB..GG..RR..YY", "..BB..GG..RR..YY", "..BB..GG..RR..YY", "..BB..GG..RR..YY", "..BB..GG..RR..YY", "..BB..GG..RR..YY", "..BB..GG..RR..YY", "................", "WWWWWWWWWWWWWWWW", "................"], "synthwave": [".....YYYYYY.....", "...YYYYYYYYYY...", "..YYYYYYYYYYYY..", ".OOOOOOOOOOOOOO.", ".RRRRRRRRRRRRRR.", "PPPPPPPPPPPPPPPP", "................", "CCCCCCCCCCCCCCCC", "..CC..CC..CC..CC", "CCCCCCCCCCCCCCCC", ".CC...CC...CC...", "CCCCCCCCCCCCCCCC", "CC....CC....CC..", "CCCCCCCCCCCCCCCC", "................", "................"]};
+const SPRITE_PALETTE = {".": [24, 26, 30], "R": [250, 50, 40], "H": [107, 58, 20], "S": [255, 208, 160], "W": [255, 255, 255], "O": [250, 104, 49], "B": [36, 107, 255], "Y": [255, 230, 0], "T": [180, 60, 240], "L": [255, 140, 20], "J": [40, 100, 255], "Z": [240, 40, 60], "I": [0, 220, 240], "C": [0, 220, 240], "G": [50, 210, 90], "D": [55, 60, 70], "P": [220, 50, 180]};
+const BUILTIN_SONGS = {"Super Mario (Vollstaendig)": ["Super_Mario", "Gaming & Retro", 185, "LEVEL ABGESCHLOSSEN!", "mario", [["E5+C4", 0.5, "SUPER MARIO BROS!"], ["E5+C4", 0.5, null], ["REST", 0.5, null], ["E5+C4", 0.5, null], ["REST", 0.5, null], ["C5+G3", 0.5, null], ["E5+C4", 1.0, null], ["G5+G3", 1.0, "Let's-a go!"], ["REST", 1.0, null], ["G4+G2", 1.0, null], ["C5+E3", 1.0, "Welt 1-1 Start!"], ["REST", 0.5, null], ["G4+C3", 1.0, null], ["REST", 0.5, null], ["E4+G2", 1.0, null], ["REST", 0.5, null], ["A4+F3", 0.75, "Muenzblock! *DING*"], ["B4+G3", 0.75, null], ["A#4+F#3", 0.5, null], ["A4+F3", 1.0, null], ["G4+C3", 0.67, "Super Pilz!"], ["E5+G3", 0.67, null], ["G5+C4", 0.67, null], ["A5+F4", 1.0, null], ["F5+D4", 0.5, null], ["G5+E4", 0.5, null], ["REST", 0.5, null], ["E5+C4", 0.75, null], ["C5+A3", 0.5, null], ["D5+B3", 0.5, null], ["B4+G3", 1.0, null], ["REST", 0.5, null], ["D#5+G#3", 1.0, "Ziel erreicht!"], ["REST", 0.5, null], ["D5+G3", 1.0, null], ["REST", 0.5, null], ["C5+C3", 1.5, "WOO-HOO!"]]], "Tetris (Vollstaendig)": ["Tetris", "Gaming & Retro", 152, "HIGH SCORE!", "tetris", [["E5+E3", 1.0, "TETRIS THEME"], ["B4+E3", 0.5, null], ["C5+E3", 0.5, null], ["D5+D3", 1.0, null], ["C5+D3", 0.5, null], ["B4+D3", 0.5, null], ["A4+A2", 1.0, "Block faellt..."], ["A4+A2", 0.5, null], ["C5+A2", 0.5, null], ["E5+A3", 1.0, null], ["D5+A3", 0.5, null], ["C5+A3", 0.5, null], ["B4+G#2", 1.5, "Reihe voll!"], ["C5+G#2", 0.5, null], ["D5+E3", 1.0, null], ["E5+E3", 1.0, null], ["C5+A2", 1.0, null], ["A4+A2", 1.0, null], ["A4+A2", 2.0, "GAME OVER!"]]], "Star Wars (Vollstaendig)": ["Star_Wars", "Film & Serien", 106, "DIE MACHT SEI MIT DIR!", "starwars", [["G4+G2", 1.0, "IMPERIALER MARSCH"], ["G4+G2", 1.0, null], ["G4+G2", 1.0, null], ["D#4+D#2", 0.75, "DUN-DUN-DUN!"], ["A#4+A#2", 0.25, null], ["G4+G2", 1.0, null], ["D#4+D#2", 0.75, null], ["A#4+A#2", 0.25, null], ["G4+G2", 2.0, "Darth Vader"]]], "Harry Potter (Vollstaendig)": ["Harry_Potter", "Film & Serien", 134, "MISCHIEF MANAGED!", "harrypotter", [["B4+E3", 0.5, "HOGWARTS EXPRESS"], ["E5+G3", 0.75, null], ["G5+B3", 0.25, null], ["F#5+A#3", 0.5, null], ["E5+G3", 1.0, "Hedwig's Theme"], ["B5+B3", 0.5, null], ["A5+A3", 1.5, null], ["F#5+F#3", 1.5, null]]], "Jingle Bells (Vollstaendig)": ["Jingle_Bells", "Weihnachten & Klassik", 142, "FROHE WEIHNACHTEN!", "xmas", [["B4+G3", 0.5, "JINGLE BELLS!"], ["B4+G3", 0.5, null], ["B4+D3", 1.0, null], ["B4+G3", 0.5, "JINGLE BELLS!"], ["B4+G3", 0.5, null], ["B4+D3", 1.0, null], ["B4+G3", 0.5, "Jingle all"], ["D5+B3", 0.5, null], ["G4+G3", 0.75, "the way!"], ["A4+D3", 0.25, null], ["B4+G3", 2.0, null]]]};
+const NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+
+function midiToFreq(m) {
+  return 440.0 * Math.pow(2.0, (m - 69) / 12.0);
+}
+
+function nameToFreq(name) {
+  if (!name || name === "REST") return 0.0;
+  const m = name.trim().toUpperCase().match(/^([A-G]#?)(-?\d+)$/);
+  if (!m) return 0.0;
+  const idx = NOTE_NAMES.indexOf(m[1]);
+  const oct = parseInt(m[2], 10);
+  return midiToFreq((oct + 1) * 12 + idx);
+}
+
+function pickThemeForSong(titleText, bpm = 120, notes = []) {
+  const t = titleText.toLowerCase();
+  if (["mario", "nintendo", "luigi", "peach", "bowser"].some(k => t.includes(k))) return "mario";
+  if (["tetris", "korobeiniki", "block"].some(k => t.includes(k))) return "tetris";
+  if (["star wars", "starwars", "imperial", "vader", "jedi", "cantina"].some(k => t.includes(k))) return "starwars";
+  if (["harry", "potter", "hedwig", "hogwarts"].some(k => t.includes(k))) return "harrypotter";
+  if (["jingle", "xmas", "weihnacht", "christmas", "santa", "bell", "tannenbaum", "stille nacht", "schnee", "gloeckchen", "joy to"].some(k => t.includes(k))) return "xmas";
+  if (["zelda", "link", "hyrule", "triforce"].some(k => t.includes(k))) return "zelda";
+  if (["pac", "pacman", "arcade", "retro", "8bit", "8-bit"].some(k => t.includes(k))) return "pac";
+  if (["smoke", "rock", "guitar", "ac/dc", "thunder", "nirvana", "guns", "queen", "alabama", "white stripes"].some(k => t.includes(k))) return "guitar";
+  if (["zombie", "stadion", "champions", "eye of the tiger", "final countdown", "ymca"].some(k => t.includes(k))) return "trophy";
+
+  const customPool = ["note_orange", "note_cyan", "equalizer", "synthwave"];
+  let seed = Math.floor(bpm) + (notes ? notes.length : 0);
+  for (let i = 0; i < t.length; i++) seed += t.charCodeAt(i);
+  return customPool[seed % customPool.length];
+}
+
+function detectCategory(filename) {
+  const fn = filename.toLowerCase();
+  if (fn.includes("paket_1") || fn.includes("gaming")) return "Gaming & Retro";
+  if (fn.includes("paket_2") || fn.includes("rock") || fn.includes("pop")) return "Rock & Pop";
+  if (fn.includes("paket_3") || fn.includes("party") || fn.includes("elektro")) return "Party & Elektro";
+  if (fn.includes("paket_4") || fn.includes("film") || fn.includes("serien")) return "Film & Serien";
+  if (fn.includes("paket_5") || fn.includes("weihnacht") || fn.includes("klassik")) return "Weihnachten & Klassik";
+  return "Weitere Songs";
+}
+
+// --- Exact QOI Encoder (16x16, 160x120, 313x173) matching Python v3.3 ---
+function makeQoiBlock(w, h, spriteGrid) {
+  const out = [0x71, 0x6f, 0x69, 0x66,
+    (w >>> 24) & 0xff, (w >>> 16) & 0xff, (w >>> 8) & 0xff, w & 0xff,
+    (h >>> 24) & 0xff, (h >>> 16) & 0xff, (h >>> 8) & 0xff, h & 0xff,
+    3, 0
+  ];
+
+  const marginX = Math.max(2, Math.floor((w - Math.floor(w / 16) * 16) / 2));
+  const marginY = Math.max(2, Math.floor((h - Math.floor(h / 16) * 16) / 2));
+  const scale = Math.max(1, Math.min(Math.floor((w - 2 * marginX) / 16), Math.floor((h - 2 * marginY) / 16)));
+  const offX = Math.floor((w - 16 * scale) / 2);
+  const offY = Math.floor((h - 16 * scale) / 2);
+
+  let prevR = 0, prevG = 0, prevB = 0;
+  let run = 0;
+
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      let px;
+      if (y < 2 || y >= h - 2 || x < 2 || x >= w - 2) {
+        px = [250, 104, 49];
+      } else if (x >= offX && x < offX + 16 * scale && y >= offY && y < offY + 16 * scale) {
+        const sx = Math.floor((x - offX) / scale);
+        const sy = Math.floor((y - offY) / scale);
+        const ch = spriteGrid[sy][sx];
+        px = SPRITE_PALETTE[ch] || [24, 26, 30];
+      } else {
+        px = [24, 26, 30];
+      }
+
+      if (px[0] === prevR && px[1] === prevG && px[2] === prevB) {
+        run++;
+        if (run === 62) {
+          out.push(0xC0 | (run - 1));
+          run = 0;
+        }
+      } else {
+        if (run > 0) {
+          out.push(0xC0 | (run - 1));
+          run = 0;
+        }
+        out.push(0xFE, px[0], px[1], px[2]);
+        prevR = px[0]; prevG = px[1]; prevB = px[2];
+      }
+    }
+  }
+  if (run > 0) out.push(0xC0 | (run - 1));
+  out.push(0, 0, 0, 0, 0, 0, 0, 1);
+
+  // Convert Uint8Array to base64 safely in chunks
+  const u8 = new Uint8Array(out);
+  let bin = "";
+  const chunk = 0x8000;
+  for (let i = 0; i < u8.length; i += chunk) {
+    bin += String.fromCharCode.apply(null, u8.subarray(i, i + chunk));
+  }
+  const b64 = btoa(bin);
+  const lines = [`; thumbnail_QOI begin ${w}x${h} ${b64.length}`];
+  for (let i = 0; i < b64.length; i += 78) {
+    lines.push("; " + b64.slice(i, i + 78));
+  }
+  lines.push("; thumbnail_QOI end");
+  return lines.join("\n");
+}
+
+// --- Exact CoreXY G-Code Generator matching Python v3.3 ---
+function generateGcodeText(bpm, notes, endMsg, model, polyphonic = true, theme = null, songTitle = "") {
+  const cx = model === "COREONEL" ? 150 : 125;
+  const cy = model === "COREONEL" ? 150 : 110;
+  const bs = 60.0 / bpm;
+  const scale = 4.8;
+
+  const resolvedTheme = (theme && SPRITE_LIBRARY[theme]) ? theme : pickThemeForSong(songTitle || endMsg, bpm, notes);
+  const sprite = SPRITE_LIBRARY[resolvedTheme];
+
+  const totalSec = Math.round(notes.reduce((acc, item) => acc + item[1] * bs, 0));
+  const mins = Math.floor(Math.max(1, totalSec) / 60);
+  const secs = Math.max(1, totalSec) % 60;
+
+  const out = [
+    "; generated by PrusaSlicer 2.9.7 on 2026-12-19 at 00:25:00 UTC",
+    ";",
+    makeQoiBlock(16, 16, sprite),
+    ";",
+    makeQoiBlock(160, 120, sprite),
+    ";",
+    makeQoiBlock(313, 173, sprite),
+    ";",
+    "; external perimeters extrusion width = 0.45mm",
+    `; estimated printing time (normal mode) = ${mins}m ${String(secs).padStart(2, "0")}s`,
+    "; filament used [mm] = 0.00",
+    "; filament used [g] = 0.00",
+    `M862.3 P "${model}"`,
+    "M862.5 P2",
+    'M862.6 P"Input shaper"',
+    "G21", "G90", "G28 X Y",
+    `G1 X${cx} Y${cy} F7200`,
+    "M204 T9000",
+    "G91"
+  ];
+
+  let px = 0.0, py = 0.0;
+  let dxDir = 1, dyDir = 1;
+
+  for (const [n, d, l] of notes) {
+    if (l) {
+      const cleanL = String(l).replace(/[:<>]/g, "").trim();
+      if (cleanL) out.push(`M117 ${cleanL}`);
+    }
+    const ms = d * bs * 1000.0;
+    const gap = Math.min(35.0, ms * 0.15);
+    const playSec = Math.max(0.03, (ms - gap) / 1000.0);
+
+    if (n === "REST") {
+      out.push(`G4 P${Math.trunc(ms)}`);
+      continue;
+    }
+
+    const parts = n.split("+");
+    const f1 = nameToFreq(parts[0]) * scale;
+    const f2 = (polyphonic && parts.length > 1) ? nameToFreq(parts[1]) * scale : 0.0;
+
+    if (f1 <= 0) {
+      out.push(`G4 P${Math.trunc(ms)}`);
+      continue;
+    }
+
+    let fCart, distX, distY;
+    if (f2 > 0) {
+      const va = Math.min(f1, 12000.0) * dxDir;
+      const vb = Math.min(f2, 12000.0) * dyDir;
+      const vx = 0.5 * (va + vb);
+      const vy = 0.5 * (va - vb);
+      fCart = Math.hypot(vx, vy);
+      distX = (vx / 60.0) * playSec;
+      distY = (vy / 60.0) * playSec;
+    } else {
+      fCart = Math.min(f1, 12000.0);
+      if (dxDir === dyDir) {
+        distX = dxDir * (fCart / 60.0) * playSec;
+        distY = 0.0;
+      } else {
+        distX = 0.0;
+        distY = dyDir * (fCart / 60.0) * playSec;
+      }
+    }
+
+    if (Math.abs(px + distX) > 45.0) {
+      distX = -distX;
+      dxDir *= -1;
+    }
+    if (Math.abs(py + distY) > 45.0) {
+      distY = -distY;
+      dyDir *= -1;
+    }
+
+    px += distX;
+    py += distY;
+    dxDir *= -1;
+    if (Math.abs(distY) > 0) dyDir *= -1;
+
+    out.push(`G1 X${distX.toFixed(3)} Y${distY.toFixed(3)} F${Math.trunc(fCart)}`);
+    if (gap >= 5) out.push(`G4 P${Math.trunc(gap)}`);
+  }
+
+  const cleanEnd = String(endMsg).replace(/[:<>]/g, "").trim();
+  out.push(
+    "G90", "M204 T2000",
+    `M117 ${cleanEnd}`,
+    "; thumbnails = 16x16/QOI, 160x120/QOI, 313x173/QOI",
+    "; thumbnails_format = QOI"
+  );
+  return out.join("\n") + "\n";
+}
+
+// --- Parse Python Song Packages (paket_1..5.py) directly in browser! ---
+function parsePythonSongPackage(text, filename) {
+  const fallbackCat = detectCategory(filename);
+  // Strip comments
+  const noComments = text.replace(/#.*$/gm, "");
+  // Find dictionary assignment
+  const dictStart = noComments.indexOf("{");
+  const dictEnd = noComments.lastIndexOf("}");
+  if (dictStart === -1 || dictEnd === -1 || dictEnd <= dictStart) return [];
+
+  let body = noComments.slice(dictStart, dictEnd + 1);
+  // Convert Python literals & tuples to valid JSON
+  body = body
+    .replace(/\bNone\b/g, "null")
+    .replace(/\bTrue\b/g, "true")
+    .replace(/\bFalse\b/g, "false")
+    .replace(/\(/g, "[")
+    .replace(/\)/g, "]")
+    .replace(/,\s*([\]\}])/g, "$1");
+
+  const parsed = JSON.parse(body);
+  const results = [];
+  for (const [songName, entry] of Object.entries(parsed)) {
+    if (!Array.isArray(entry)) continue;
+    if (entry.length === 6) {
+      const [title, cat, bpm, endMsg, theme, notes] = entry;
+      results.push({ name: songName, title, cat: cat || fallbackCat, bpm, endMsg, theme, notes });
+    } else if (entry.length === 5) {
+      const [title, bpm, endMsg, theme, notes] = entry;
+      results.push({ name: songName, title, cat: fallbackCat, bpm, endMsg, theme, notes });
+    }
+  }
+  return results;
+}
+
+// --- Binary MIDI Parser matching Python v3.3 ---
+function parseMidiBuffer(arrayBuffer, filename) {
+  const view = new DataView(arrayBuffer);
+  const bytes = new Uint8Array(arrayBuffer);
+  if (bytes.length < 14 || String.fromCharCode(...bytes.slice(0, 4)) !== "MThd") {
+    throw new Error("Keine gültige MIDI-Datei.");
+  }
+  const ntrks = view.getUint16(10, false);
+  const div = view.getUint16(12, false);
+  let pos = 14, bpm = 120.0;
+  const ev = [];
+
+  for (let t = 0; t < ntrks; t++) {
+    if (pos + 8 > bytes.length) break;
+    const chunkId = String.fromCharCode(...bytes.slice(pos, pos + 4));
+    const tlen = view.getUint32(pos + 4, false);
+    pos += 8;
+    if (chunkId !== "MTrk") { pos += tlen; continue; }
+    const end = pos + tlen;
+    let idx = pos, tick = 0, run = 0;
+
+    while (idx < end) {
+      let d = 0;
+      while (true) {
+        const b = bytes[idx++];
+        d = (d << 7) | (b & 0x7f);
+        if (!(b & 0x80)) break;
+      }
+      tick += d;
+      let st = bytes[idx];
+      if (st < 0x80) { st = run; }
+      else { idx++; if (st < 0xf0) run = st; }
+      const cmd = st & 0xf0;
+      if (cmd === 0x80 || cmd === 0x90) {
+        const n = bytes[idx++], v = bytes[idx++];
+        ev.push([tick, (cmd === 0x90 && v > 0) ? "on" : "off", n]);
+      } else if (cmd === 0xa0 || cmd === 0xb0 || cmd === 0xe0) {
+        idx += 2;
+      } else if (cmd === 0xc0 || cmd === 0xd0) {
+        idx += 1;
+      } else if (st === 0xff) {
+        const mt = bytes[idx++];
+        let ml = 0;
+        while (true) {
+          const b = bytes[idx++];
+          ml = (ml << 7) | (b & 0x7f);
+          if (!(b & 0x80)) break;
+        }
+        if (mt === 0x51 && ml === 3) {
+          bpm = 60000000.0 / ((bytes[idx] << 16) | (bytes[idx + 1] << 8) | bytes[idx + 2]);
+        }
+        idx += ml;
+      }
+    }
+    pos = end;
+  }
+
+  const ticks = Array.from(new Set(ev.map(x => x[0]))).sort((a, b) => a - b);
+  const byTick = new Map();
+  ev.forEach(([t, et, n]) => {
+    if (!byTick.has(t)) byTick.set(t, []);
+    byTick.get(t).push([et, n]);
+  });
+
+  const active = new Set();
+  const out = [];
+  const baseTitle = filename.replace(/\.[^/.]+$/, "");
+  const titleLabel = baseTitle.replace(/[:<>]/g, "").slice(0, 18);
+  let firstLabelDone = false;
+
+  for (let i = 0; i < ticks.length - 1; i++) {
+    const tNow = ticks[i], tNext = ticks[i + 1];
+    (byTick.get(tNow) || []).forEach(([et, n]) => {
+      if (et === "on") active.add(n);
+      else active.delete(n);
+    });
+    const beats = (tNext - tNow) / div;
+    if (beats < 0.08) continue;
+
+    if (active.size === 0) {
+      out.push(["REST", Number(beats.toFixed(2)), null]);
+    } else {
+      const sorted = Array.from(active).sort((a, b) => a - b);
+      let top = sorted[sorted.length - 1];
+      while (top < 60) top += 12;
+      while (top > 88) top -= 12;
+      const nm1 = `${NOTE_NAMES[top % 12]}${Math.floor(top / 12) - 1}`;
+      let lbl = null;
+      if (!firstLabelDone) { lbl = titleLabel; firstLabelDone = true; }
+      else if (out.length % 24 === 0) { lbl = `Note ${nm1}`; }
+
+      if (sorted.length >= 2) {
+        let low = sorted[0];
+        while (low < 48) low += 12;
+        while (low > 76) low -= 12;
+        const nm2 = `${NOTE_NAMES[low % 12]}${Math.floor(low / 12) - 1}`;
+        out.push([`${nm1}+${nm2}`, Number(beats.toFixed(2)), lbl]);
+      } else {
+        out.push([nm1, Number(beats.toFixed(2)), lbl]);
+      }
+    }
+  }
+  return { bpm: Math.round(bpm), notes: out.slice(0, 400) };
+}
+
+// --- App State & UI Controller ---
+const categorizedSongs = { "Alle": {} };
+const loadedPackages = new Set();
+
+function initBuiltin() {
+  for (const [name, [title, cat, bpm, endMsg, theme, notes]] of Object.entries(BUILTIN_SONGS)) {
+    if (!categorizedSongs[cat]) categorizedSongs[cat] = {};
+    const entry = [title, bpm, endMsg, theme, notes];
+    categorizedSongs[cat][name] = entry;
+    categorizedSongs["Alle"][name] = entry;
+  }
+}
+initBuiltin();
+
+const catSelect = document.getElementById("catSelect");
+const songSelect = document.getElementById("songSelect");
+const searchInput = document.getElementById("searchInput");
+
+function refreshLibraryUI() {
+  const total = Object.keys(categorizedSongs["Alle"]).length;
+  document.getElementById("libHeader").textContent = `Song-Bibliothek (${total} Songs verfügbar)`;
+  const prevCat = catSelect.value;
+  catSelect.innerHTML = "";
+  Object.keys(categorizedSongs).forEach(cat => {
+    const opt = document.createElement("option");
+    opt.value = cat;
+    opt.textContent = `${cat} (${Object.keys(categorizedSongs[cat]).length})`;
+    catSelect.appendChild(opt);
+  });
+  if (prevCat && categorizedSongs[prevCat]) catSelect.value = prevCat;
+  updateSongList();
+}
+
+function updateSongList() {
+  const cat = catSelect.value || "Alle";
+  const q = searchInput.value.trim().toLowerCase();
+  const pool = categorizedSongs[cat] || {};
+  const filtered = Object.keys(pool).filter(k => !q || k.toLowerCase().includes(q));
+  songSelect.innerHTML = "";
+  filtered.forEach(name => {
+    const opt = document.createElement("option");
+    opt.value = name;
+    opt.textContent = name;
+    songSelect.appendChild(opt);
+  });
+  updatePreviewCard();
+}
+
+function drawSpriteToCanvas(theme) {
+  const canvas = document.getElementById("spriteCanvas");
+  const ctx = canvas.getContext("2d");
+  const grid = SPRITE_LIBRARY[theme] || SPRITE_LIBRARY["note_orange"];
+  for (let y = 0; y < 16; y++) {
+    for (let x = 0; x < 16; x++) {
+      const rgb = SPRITE_PALETTE[grid[y][x]] || [24, 26, 30];
+      ctx.fillStyle = `rgb(${rgb[0]},${rgb[1]},${rgb[2]})`;
+      ctx.fillRect(x, y, 1, 1);
+    }
+  }
+}
+
+function updatePreviewCard() {
+  const name = songSelect.value;
+  const entry = categorizedSongs["Alle"][name];
+  if (!entry) return;
+  const [title, bpm, endMsg, theme, notes] = entry;
+  const resolvedTheme = (theme && SPRITE_LIBRARY[theme]) ? theme : pickThemeForSong(title, bpm, notes);
+  drawSpriteToCanvas(resolvedTheme);
+  document.getElementById("previewTitle").textContent = name;
+  document.getElementById("previewDetails").textContent = `Cover: ${resolvedTheme} • ${bpm} BPM • ${notes.length} Events • 0.00g Filament`;
+}
+
+catSelect.addEventListener("change", updateSongList);
+searchInput.addEventListener("input", updateSongList);
+songSelect.addEventListener("change", updatePreviewCard);
+refreshLibraryUI();
+
+function triggerDownload(filename, content) {
+  const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+function getModel() {
+  return document.querySelector('input[name="printerModel"]:checked').value;
+}
+
+function processMidiFile(file) {
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const model = getModel();
+      const poly = document.getElementById("polyCheck").checked;
+      const parsed = parseMidiBuffer(e.target.result, file.name);
+      const baseTitle = file.name.replace(/\.[^/.]+$/, "");
+      const theme = pickThemeForSong(baseTitle, parsed.bpm, parsed.notes);
+      const gcode = generateGcodeText(parsed.bpm, parsed.notes, baseTitle.toUpperCase().slice(0, 18), model, poly, theme, baseTitle);
+      const safeName = `${model}_${baseTitle.replace(/[^A-Za-z0-9]+/g, "_")}.gcode`;
+
+      drawSpriteToCanvas(theme);
+      document.getElementById("previewTitle").textContent = baseTitle + " (MIDI)";
+      document.getElementById("previewDetails").textContent = `Cover: ${theme} • ${parsed.bpm} BPM • ${parsed.notes.length} Notes`;
+
+      triggerDownload(safeName, gcode);
+      document.getElementById("statusLine").textContent = `Fertig (${theme}): ${safeName} heruntergeladen!`;
+    } catch (err) {
+      alert("Fehler beim Lesen der MIDI-Datei: " + err.message);
+    }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function processPackageFile(file) {
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const songs = parsePythonSongPackage(e.target.result, file.name);
+      if (songs.length === 0) {
+        alert(`Keine gültigen Songs in ${file.name} gefunden.`);
+        return;
+      }
+      songs.forEach(s => {
+        if (!categorizedSongs[s.cat]) categorizedSongs[s.cat] = {};
+        const entry = [s.title, s.bpm, s.endMsg, s.theme, s.notes];
+        categorizedSongs[s.cat][s.name] = entry;
+        categorizedSongs["Alle"][s.name] = entry;
+      });
+      loadedPackages.add(file.name);
+      refreshLibraryUI();
+      const total = Object.keys(categorizedSongs["Alle"]).length;
+      document.getElementById("statusLine").textContent = `Geladen: ${loadedPackages.size} Paket(e) (${total} Songs gesamt) -> ${Array.from(loadedPackages).join(", ")}`;
+    } catch (err) {
+      alert(`Fehler beim Laden von ${file.name}: ${err.message}`);
+    }
+  };
+  reader.readAsText(file, "utf-8");
+}
+
+function handleFiles(fileList) {
+  for (const file of fileList) {
+    const fl = file.name.toLowerCase();
+    if (fl.endsWith(".mid") || fl.endsWith(".midi")) {
+      processMidiFile(file);
+    } else if (fl.endsWith(".py") || fl.endsWith(".txt")) {
+      processPackageFile(file);
+    } else {
+      alert("Bitte eine .mid-Datei oder ein Song-Paket (paket_*.py) hineinziehen!");
+    }
+  }
+}
+
+const dropzone = document.getElementById("dropzone");
+const midiInput = document.getElementById("midiInput");
+const pkgInput = document.getElementById("pkgInput");
+
+document.getElementById("pickMidiBtn").addEventListener("click", e => { e.stopPropagation(); midiInput.click(); });
+document.getElementById("pickPkgBtn").addEventListener("click", e => { e.stopPropagation(); pkgInput.click(); });
+dropzone.addEventListener("click", () => midiInput.click());
+midiInput.addEventListener("change", e => handleFiles(e.target.files));
+pkgInput.addEventListener("change", e => handleFiles(e.target.files));
+
+dropzone.addEventListener("dragover", e => { e.preventDefault(); dropzone.classList.add("dragover"); });
+dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"));
+dropzone.addEventListener("drop", e => {
+  e.preventDefault();
+  dropzone.classList.remove("dragover");
+  if (e.dataTransfer.files.length) handleFiles(e.dataTransfer.files);
+});
+
+document.getElementById("exportBtn").addEventListener("click", () => {
+  const name = songSelect.value;
+  const entry = categorizedSongs["Alle"][name];
+  if (!entry) return;
+  const [title, bpm, endMsg, theme, notes] = entry;
+  const model = getModel();
+  const poly = document.getElementById("polyCheck").checked;
+  const gcode = generateGcodeText(bpm, notes, endMsg, model, poly, theme, title);
+  const safeName = `${model}_${title}.gcode`;
+  triggerDownload(safeName, gcode);
+  document.getElementById("statusLine").textContent = `Fertig (${theme}): ${safeName} heruntergeladen!`;
+});
+
+// WebAudio Preview (Polyphonic Chiptune)
+let audioCtx = null;
+let previewTimers = [];
+let isPreviewing = false;
+
+function stopPreview() {
+  previewTimers.forEach(id => clearTimeout(id));
+  previewTimers = [];
+  if (audioCtx) {
+    audioCtx.close().catch(() => {});
+    audioCtx = null;
+  }
+  isPreviewing = false;
+  const btn = document.getElementById("previewBtn");
+  btn.textContent = "Melodie vorhören";
+  btn.classList.remove("btn-danger");
+  btn.classList.add("btn-dark");
+  document.getElementById("statusLine").textContent = "Bereit!";
+}
+
+document.getElementById("previewBtn").addEventListener("click", () => {
+  if (isPreviewing) {
+    stopPreview();
+    return;
+  }
+  const name = songSelect.value;
+  const entry = categorizedSongs["Alle"][name];
+  if (!entry) return;
+  const [, bpm, , , notes] = entry;
+  const poly = document.getElementById("polyCheck").checked;
+
+  audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  isPreviewing = true;
+  const btn = document.getElementById("previewBtn");
+  btn.textContent = "Stopp";
+  btn.classList.remove("btn-dark");
+  btn.classList.add("btn-danger");
+  document.getElementById("statusLine").textContent = `Vorschau läuft: ${name}...`;
+
+  const bs = 60.0 / bpm;
+  let t = audioCtx.currentTime + 0.05;
+
+  for (const [n, d] of notes) {
+    const dur = d * bs;
+    if (n !== "REST") {
+      const parts = n.split("+");
+      const freqs = [nameToFreq(parts[0])];
+      if (poly && parts.length > 1) freqs.push(nameToFreq(parts[1]));
+
+      freqs.forEach((f, idx) => {
+        if (f > 0) {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = idx === 0 ? "square" : "triangle";
+          osc.frequency.setValueAtTime(f, t);
+          gain.gain.setValueAtTime(0.08, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + dur * 0.9);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(t);
+          osc.stop(t + dur * 0.92);
+        }
+      });
+    }
+    t += dur;
+  }
+
+  const totalMs = Math.max(100, (t - audioCtx.currentTime) * 1000);
+  previewTimers.push(setTimeout(() => {
+    if (isPreviewing) stopPreview();
+  }, totalMs));
+});
+</script>
+</body>
+</html>
