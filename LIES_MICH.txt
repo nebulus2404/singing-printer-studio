@@ -1,0 +1,14 @@
+Desktop-Version (Python) - Stand wie die Web-App
+
+Inhalt: CORE_One_Singing_Printer_Studio.py + paket_1 bis paket_5
+Alle sechs Dateien in denselben Ordner legen und das Programm starten (alte Dateien ersetzen).
+
+Neu gegenueber der alten Version:
+- Neu aufgebaute, laengere Melodien (16 Songs nach Arduino-Referenz, Megalovania und Pac-Man neu)
+- 75 verschiedene Pixel-Art-Sprites (79 in der Bibliothek) statt doppelter/unpassender
+- G-Code-Logik unveraendert (kein M569). Getestet: 300 erzeugte Dateien sind Byte fuer Byte
+  identisch mit den Referenzdateien der Web-App-Tests (ohne Sicherheitszonen-Aufteilung).
+
+Hinweis: Die Web-App teilt zu lange Toene bei 10 Songs in Abschnitte (Schutz der +-45-mm-Zone).
+Die Desktop-Version tut das nicht, dort koennen lange hohe Toene die Zone ueberschreiten wie im Original.
+Credit: Einige Melodien basieren auf den Arduino-Notenfassungen von Robson Couto (github.com/robsoncouto/arduino-songs).
